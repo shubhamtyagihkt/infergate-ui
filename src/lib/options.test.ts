@@ -3,7 +3,7 @@ import { followMode, loadOptions } from './options'
 
 test('keeps saved options over the defaults and survives bad JSON', () => {
   localStorage.setItem('opts', '{"size":"768x768"}')
-  expect(loadOptions()).toEqual({ size: '768x768', follow: null })
+  expect(loadOptions()).toMatchObject({ size: '768x768', think: true, temperature: null })
   localStorage.setItem('opts', '{')
   expect(loadOptions().size).toBe('512x512')
 })

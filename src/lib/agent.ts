@@ -7,6 +7,8 @@ export interface AgentRequest {
   messages: { role: 'user' | 'assistant' | 'system'; content: string }[]
   temperature?: number
   reasoning_effort?: 'none'
+  /** Only for the request: never part of a chat. */
+  location?: { lat: number; lon: number }
   /** Defaults for a picture the model decides to make. */
   image?: { model?: string; size?: string; seed?: number }
 }

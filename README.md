@@ -2,7 +2,13 @@
 
 Web UI for infergate chat: React, TypeScript, Vite and Tailwind.
 
-The UI only talks to the BFF ([infergate-chat](https://github.com/shubhamtyagihkt/infergate-chat)).
+The UI only talks to the BFF ([infergate-chat](https://github.com/shubhamtyagihkt/infergate-chat)):
+
+- Chat models go through `/v1/agent/chat`, where they can make pictures and check the weather.
+- Image models picked directly use `/v1/images/generations`, with size, seed and follow-ups.
+- Chats are saved through `/api/chats`. Incognito chats stay in the page's memory.
+- Location is asked for only when "Use my location" is turned on. It is rounded to about
+  a kilometre, sent with requests and never saved. Browsers allow it on HTTPS or localhost only.
 
 ## Develop
 

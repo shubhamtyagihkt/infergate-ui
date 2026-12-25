@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { Composer } from './components/Composer'
 import { EmptyState } from './components/EmptyState'
-import { CloseIcon, IncognitoIcon } from './components/icons'
+import { CloseIcon, IncognitoIcon, SettingsIcon } from './components/icons'
 import { ImageOptions } from './components/ImageOptions'
 import { MessageList } from './components/MessageList'
 import { ModelPicker } from './components/ModelPicker'
+import { SettingsSheet } from './components/SettingsSheet'
 import { Shell } from './components/Shell'
 import { Sidebar } from './components/Sidebar'
+import { chip, Toggle } from './components/Toggle'
+import { useLocation } from './hooks/useLocation'
+import { useTheme } from './hooks/useTheme'
 import { listModels } from './lib/api'
 import { followMode, useOptions } from './lib/options'
 import { ChatSession } from './lib/session'
@@ -20,10 +24,14 @@ export function App() {
   const [modelError, setModelError] = useState('')
   const [options, setOptions] = useOptions()
   const [seed, setSeed] = useState('')
+  const [settings, setSettings] = useState(false)
+  const location = useLocation()
+  useTheme(options.theme)
   const reuseSeed = useCallback((value: number) => setSeed(String(value)), [])
 
   const imageModel = models.some((m) => m.id === model && m.type === 'image')
   const chatModels = models.filter((m) => m.type === 'chat').map((m) => m.id)
+  const imageModels = models.filter((m) => m.type === 'image').map((m) => m.id)
   const follow = followMode(options.follow, chatModels)
 
   useEffect(() => {
@@ -44,7 +52,17 @@ export function App() {
   const send = (text: string) =>
     void (imageModel
       ? session.generate(text, { model, size: options.size, seed, follow })
-      : session.send(text, { model, image: { size: options.size, seed } }))
+      : session.send(text, {
+          model,
+          reasoning_effort: options.think ? undefined : 'none',
+          temperature: options.temperature ?? undefined,
+          location: location.coords,
+          image: {
+            model: imageModels.includes(options.imageModel) ? options.imageModel : undefined,
+            size: options.size,
+            seed,
+          },
+        }))
 
   return (
     <Shell
@@ -70,9 +88,17 @@ export function App() {
           <span className="flex-1" />
           {chat.incognito && (
             <p className="flex shrink-0 items-center gap-1.5 rounded-full border border-border px-3 py-1 text-sm">
-              <IncognitoIcon /> Incognito
+              <IncognitoIcon /> <span className="max-sm:sr-only">Incognito</span>
             </p>
           )}
+          <button
+            type="button"
+            aria-label="Settings"
+            className="tap grid shrink-0 place-items-center rounded-xl hover:bg-surface"
+            onClick={() => setSettings(true)}
+          >
+            <SettingsIcon />
+          </button>
         </>
       }
     >
@@ -88,7 +114,7 @@ export function App() {
           {modelError || error}
         </p>
       )}
-      <div className="px-3">
+      <div className="flex flex-wrap items-center justify-center gap-2 px-3">
         {imageModel ? (
           <ImageOptions
             size={options.size}
@@ -100,18 +126,31 @@ export function App() {
             onFollow={(value) => setOptions({ follow: value })}
           />
         ) : (
-          seed && (
-            <button
-              type="button"
-              className="tap mx-auto flex items-center gap-2 rounded-full border border-border px-4 text-sm"
-              onClick={() => setSeed('')}
+          <>
+            <Toggle pressed={options.think} onClick={() => setOptions({ think: !options.think })}>
+              Thinking
+            </Toggle>
+            <Toggle
+              pressed={location.enabled}
+              disabled={!location.available}
+              onClick={location.toggle}
             >
-              Image seed {seed} <CloseIcon />
-              <span className="sr-only">Clear</span>
-            </button>
-          )
+              {location.locating ? 'Locating…' : 'Use my location'}
+            </Toggle>
+            {seed && (
+              <button type="button" className={chip} onClick={() => setSeed('')}>
+                Image seed {seed} <CloseIcon />
+                <span className="sr-only">Clear</span>
+              </button>
+            )}
+          </>
         )}
       </div>
+      {!imageModel && location.message && (
+        <p role="status" className="px-4 pt-1 text-center text-sm text-muted">
+          {location.message}
+        </p>
+      )}
       <Composer
         placeholder={imageModel ? 'Describe an image' : 'Message infergate'}
         busy={busy}
@@ -119,6 +158,22 @@ export function App() {
         onSend={send}
         onStop={() => session.stop()}
       />
+      {settings && (
+        <SettingsSheet
+          options={options}
+          onChange={setOptions}
+          system={chat.system ?? ''}
+          onSystem={(value) => session.setSystem(value)}
+          chat={!imageModel}
+          imageModels={imageModels}
+          seed={seed}
+          onSeed={setSeed}
+          onClose={() => {
+            setSettings(false)
+            void session.saveSystem()
+          }}
+        />
+      )}
     </Shell>
   )
 }
