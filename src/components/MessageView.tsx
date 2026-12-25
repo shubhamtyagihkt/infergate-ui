@@ -1,9 +1,16 @@
 import { memo } from 'react'
 import type { Message } from '../lib/types'
+import { ImageCard } from './ImageCard'
 import { Markdown } from './Markdown'
+import { ToolChips } from './ToolChips'
 
-export const MessageView = memo(function MessageView({ message }: { message: Message }) {
-  const { role, content, reasoning, pending, error } = message
+interface Props {
+  message: Message
+  onUseSeed: (seed: number) => void
+}
+
+export const MessageView = memo(function MessageView({ message, onUseSeed }: Props) {
+  const { role, content, reasoning, tools, image, prompt, seed, pending, error } = message
 
   if (role === 'user') {
     return (
@@ -25,8 +32,10 @@ export const MessageView = memo(function MessageView({ message }: { message: Mes
           </p>
         </details>
       )}
+      {tools && <ToolChips tools={tools} />}
+      {image && <ImageCard src={image} prompt={prompt} seed={seed} onUseSeed={onUseSeed} />}
       {content && <Markdown text={content} />}
-      {pending && !content && !reasoning && (
+      {pending && !content && !reasoning && !tools && !image && (
         <p role="status" className="animate-pulse text-muted">
           Working…
         </p>

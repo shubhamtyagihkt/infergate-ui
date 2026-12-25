@@ -22,7 +22,8 @@ export async function putChat({ id, title, model, system, messages }: Chat): Pro
       role,
       content,
       reasoning,
-      image,
+      // An image that could not be stored stays in the page only.
+      image: image?.startsWith('data:') ? undefined : image,
       prompt,
       seed,
     }))
