@@ -11,6 +11,7 @@ export function MessageList({ chat, onUseSeed }: Props) {
   const box = useRef<HTMLDivElement>(null)
   // Follow the reply only while the reader is at the bottom.
   const follow = useRef(true)
+  const lastTop = useRef(0)
   const count = chat.messages.length
 
   useLayoutEffect(() => {
@@ -41,7 +42,11 @@ export function MessageList({ chat, onUseSeed }: Props) {
       onLoadCapture={scrollDown}
       onScroll={(e) => {
         const el = e.currentTarget
-        follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
+        // Content can grow before the event for our own scroll arrives, so
+        // being away from the bottom counts only if the reader moved up.
+        if (el.scrollHeight - el.scrollTop - el.clientHeight < 80) follow.current = true
+        else if (el.scrollTop < lastTop.current) follow.current = false
+        lastTop.current = el.scrollTop
       }}
     >
       <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-4">
