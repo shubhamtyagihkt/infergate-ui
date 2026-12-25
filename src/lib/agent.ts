@@ -1,15 +1,20 @@
 import { httpError } from './api'
 import { sseData } from './sse'
+import type { ToolStatus } from './types'
 
 export interface AgentRequest {
   model: string
   messages: { role: 'user' | 'assistant' | 'system'; content: string }[]
   temperature?: number
   reasoning_effort?: 'none'
+  /** Defaults for a picture the model decides to make. */
+  image?: { model?: string; size?: string; seed?: number }
 }
 
 export type AgentEvent =
   | { type: 'reasoning' | 'delta'; content: string }
+  | ({ type: 'tool_status' } & ToolStatus)
+  | { type: 'image'; b64: string; prompt: string; seed: number; size: string }
   | { type: 'error'; code: string; message: string }
   | { type: 'done' }
 

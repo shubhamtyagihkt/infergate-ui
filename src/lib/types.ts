@@ -3,6 +3,13 @@ export interface Model {
   type: 'chat' | 'image'
 }
 
+export interface ToolStatus {
+  id: string
+  name: string
+  status: 'running' | 'done' | 'error'
+  message?: string
+}
+
 export interface Message {
   role: 'user' | 'assistant'
   content: string
@@ -12,6 +19,8 @@ export interface Message {
   /** Full prompt the image was made from. */
   prompt?: string
   seed?: number
+  /** Tools the reply used. Not saved. */
+  tools?: ToolStatus[]
   /** The reply is still being generated. Not saved. */
   pending?: boolean
   /** Why the reply failed. Not saved. */

@@ -34,3 +34,17 @@ test('chats, lists the saved chat and reopens it', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'hi' }))
   expect(await screen.findByText('Hello')).toBeInTheDocument()
 })
+
+test('an image model gets its own options and makes a picture', async () => {
+  const bff = fakeBff()
+  render(<App />)
+  await screen.findByRole('option', { name: 'z-image-turbo' })
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Model' }), 'z-image-turbo')
+  await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Image size' }), '768x768')
+  await userEvent.type(screen.getByRole('textbox', { name: 'Seed' }), '11')
+  await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'a fox{Enter}')
+  expect(await screen.findByRole('img', { name: 'a fox' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Use seed 11' })).toBeInTheDocument()
+  const request = bff.calls.find((c) => c.url === '/v1/images/generations')
+  expect(request?.body).toMatchObject({ model: 'z-image-turbo', size: '768x768' })
+})

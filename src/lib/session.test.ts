@@ -102,6 +102,71 @@ describe('ChatSession', () => {
     expect(session.snapshot().chat.id).not.toBe(id)
   })
 
+  test('shows tool status and saves the picture a model made', async () => {
+    const bff = fakeBff({
+      reply: () =>
+        new Response(
+          sse(
+            { type: 'tool_status', id: 'c1', name: 'generate_image', status: 'running' },
+            { type: 'image', b64: 'AAAA', prompt: 'a red fox', seed: 5, size: '512x512' },
+            { type: 'tool_status', id: 'c1', name: 'generate_image', status: 'done' },
+            { type: 'done' },
+          ),
+        ),
+    })
+    const session = new ChatSession()
+    await session.send('draw a fox', { ...settings, image: { size: '512x512', seed: '5' } })
+    expect(bff.calls[0].body).toMatchObject({ image: { size: '512x512', seed: 5 } })
+    expect(last(session)?.tools).toEqual([{ id: 'c1', name: 'generate_image', status: 'done' }])
+    const saved = [...bff.chats.values()][0].messages[1]
+    expect(saved.image).toMatch(/^\/api\/chats\/[0-9a-f]+\/images\/[0-9a-f]+\.png$/)
+    expect(saved).toMatchObject({ prompt: 'a red fox', seed: 5 })
+    expect(saved).not.toHaveProperty('tools')
+  })
+
+  test('shows a tool that fails without ever running', async () => {
+    fakeBff({
+      reply: () =>
+        new Response(
+          sse(
+            { type: 'tool_status', id: 'c9', name: 'fly', status: 'error', message: 'unknown tool' },
+            { type: 'done' },
+          ),
+        ),
+    })
+    const session = new ChatSession()
+    await session.send('fly', settings)
+    expect(last(session)?.tools).toMatchObject([{ name: 'fly', status: 'error' }])
+  })
+
+  test('a follow-up to an image model keeps the seed and rewrites the prompt', async () => {
+    const bff = fakeBff()
+    const session = new ChatSession()
+    const image = { model: 'z-image-turbo', size: '512x512', follow: 'append' }
+    await session.generate('a fox', { ...image, seed: '9' })
+    await session.generate('at night', { ...image, seed: '' })
+    expect(last(session)).toMatchObject({ prompt: 'a fox, at night', seed: 9 })
+    await session.generate('blue', { ...image, seed: '', follow: 'qwen3.5' })
+    expect(last(session)).toMatchObject({ prompt: 'a rewritten prompt', seed: 9 })
+    expect(bff.calls.filter((c) => c.url === '/v1/agent/chat')).toEqual([])
+  })
+
+  test('an incognito picture stays in the page', async () => {
+    const bff = fakeBff()
+    const session = new ChatSession()
+    session.newChat(true)
+    await session.generate('a fox', { model: 'z', size: '512x512', seed: '', follow: 'off' })
+    expect(last(session)?.image).toBe('data:image/png;base64,AAAA')
+    expect(bff.calls.map((c) => c.url)).toEqual(['/v1/images/generations'])
+  })
+
+  test('a bad seed fails the reply', async () => {
+    fakeBff()
+    const session = new ChatSession()
+    await session.generate('a fox', { model: 'z', size: '512x512', seed: '-2', follow: 'off' })
+    expect(last(session)?.error).toContain('whole number')
+  })
+
   test('reports a history failure', async () => {
     vi.stubGlobal('fetch', async () => new Response('disk full', { status: 500 }))
     const session = new ChatSession()

@@ -38,6 +38,11 @@ export function fakeBff(options: { reply?: () => Response | Promise<Response> } 
     if (url === '/api/chats') {
       return Response.json([...chats.values()].map(({ id, title }) => ({ id, title })))
     }
+    if (url === '/v1/images/generations') return Response.json({ data: [{ b64_json: 'AAAA' }] })
+    if (url === '/v1/chat/completions') {
+      return Response.json({ choices: [{ message: { content: 'a rewritten prompt' } }] })
+    }
+    if (url.includes('/images/')) return new Response(null, { status: 204 })
     const id = url.split('/')[3]
     if (method === 'PUT') chats.set(id, { ...(body as Chat), id })
     if (method === 'DELETE') chats.delete(id)
