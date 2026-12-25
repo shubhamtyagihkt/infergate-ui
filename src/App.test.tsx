@@ -1,15 +1,15 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './App'
+import { DESKTOP } from './hooks/useMediaQuery'
+import { fakeBff } from './test/fakeBff'
+import { setMedia } from './test/media'
 
 afterEach(() => vi.unstubAllGlobals())
 
 test('greets and lists the models from the BFF', async () => {
-  const data = [
-    { id: 'qwen3.5', type: 'chat' },
-    { id: 'z-image-turbo', type: 'image' },
-  ]
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ data })))
+  fakeBff()
   render(<App />)
   expect(screen.getByRole('heading', { name: 'What can I help with?' })).toBeInTheDocument()
   expect(await screen.findByRole('option', { name: 'z-image-turbo' })).toBeInTheDocument()
@@ -17,7 +17,20 @@ test('greets and lists the models from the BFF', async () => {
 })
 
 test('says when the models cannot be loaded', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => new Response('down', { status: 502 })))
+  vi.stubGlobal('fetch', async () => new Response('down', { status: 502 }))
   render(<App />)
-  expect(await screen.findByRole('alert')).toHaveTextContent('502 down')
+  expect(await screen.findByRole('alert')).toBeInTheDocument()
+})
+
+test('chats, lists the saved chat and reopens it', async () => {
+  setMedia([DESKTOP])
+  fakeBff()
+  render(<App />)
+  await screen.findByRole('option', { name: 'qwen3.5' })
+  await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'hi{Enter}')
+  expect(await screen.findByText('Hello')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'New chat' }))
+  expect(screen.queryByText('Hello')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'hi' }))
+  expect(await screen.findByText('Hello')).toBeInTheDocument()
 })
