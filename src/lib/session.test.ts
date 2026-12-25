@@ -167,6 +167,22 @@ describe('ChatSession', () => {
     expect(last(session)?.error).toContain('whole number')
   })
 
+  test('sends and saves the system prompt, but never saves the location', async () => {
+    const bff = fakeBff()
+    const session = new ChatSession()
+    session.setSystem('be brief')
+    await session.send('weather?', { ...settings, location: { lat: 12.34, lon: 56.78 } })
+    expect(bff.calls[0].body).toMatchObject({
+      location: { lat: 12.34, lon: 56.78 },
+      messages: [{ role: 'system', content: 'be brief' }, { role: 'user' }],
+    })
+    session.setSystem('be long')
+    await session.saveSystem()
+    const [saved] = [...bff.chats.values()]
+    expect(saved.system).toBe('be long')
+    expect(JSON.stringify(saved)).not.toContain('12.34')
+  })
+
   test('reports a history failure', async () => {
     vi.stubGlobal('fetch', async () => new Response('disk full', { status: 500 }))
     const session = new ChatSession()

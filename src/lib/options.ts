@@ -7,9 +7,22 @@ export interface Options {
   size: string
   /** How a follow-up to a picture works: 'off', 'append' or a chat model that rewrites. */
   follow: string | null
+  think: boolean
+  /** null means "not sent": the model's own default applies. */
+  temperature: number | null
+  /** Image model for pictures a chat model makes; '' leaves it to the server. */
+  imageModel: string
+  theme: 'system' | 'light' | 'dark'
 }
 
-const defaults: Options = { size: SIZES[0], follow: null }
+const defaults: Options = {
+  size: SIZES[0],
+  follow: null,
+  think: true,
+  temperature: null,
+  imageModel: '',
+  theme: 'system',
+}
 
 export function loadOptions(): Options {
   try {

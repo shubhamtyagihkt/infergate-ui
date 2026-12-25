@@ -145,6 +145,18 @@ export class ChatSession {
     await this.refresh()
   }
 
+  setSystem(system: string) {
+    this.replace({ ...this.current, system })
+  }
+
+  /** saveSystem stores an edited prompt. An empty chat gets it with its first message. */
+  async saveSystem() {
+    // A chat that is generating is saved when its reply ends.
+    if (this.current.messages.length && this.run?.chat.id !== this.current.id) {
+      await this.save(this.current)
+    }
+  }
+
   stop() {
     this.run?.abort.abort()
   }
