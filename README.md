@@ -26,3 +26,11 @@ Set `BFF_URL` to use another address.
 ```sh
 npm run lint && npm run typecheck && npm test && npm run build
 ```
+
+Browser tests run every user flow on a desktop (Chromium) and an iPhone (WebKit)
+viewport against a mock BFF in `e2e/`:
+
+```sh
+npx playwright install chromium webkit   # once
+npm run e2e
+```
