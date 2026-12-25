@@ -1,0 +1,22 @@
+# Pushing a v* tag publishes the built UI as a GitHub release.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.19
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: tar -czf infergate-ui.tar.gz -C dist . && sha256sum infergate-ui.tar.gz > SHA256SUMS
+      - run: gh release create "$GITHUB_REF_NAME" infergate-ui.tar.gz SHA256SUMS --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
