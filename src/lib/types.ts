@@ -12,6 +12,10 @@ export interface Message {
   /** Full prompt the image was made from. */
   prompt?: string
   seed?: number
+  /** The reply is still being generated. Not saved. */
+  pending?: boolean
+  /** Why the reply failed. Not saved. */
+  error?: string
 }
 
 export interface Chat {

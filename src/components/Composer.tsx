@@ -5,11 +5,13 @@ import { SendIcon, StopIcon } from './icons'
 interface Props {
   placeholder: string
   busy: boolean
+  /** Nothing can be sent yet. */
+  disabled?: boolean
   onSend: (text: string) => void
   onStop: () => void
 }
 
-export function Composer({ placeholder, busy, onSend, onStop }: Props) {
+export function Composer({ placeholder, busy, disabled, onSend, onStop }: Props) {
   const [text, setText] = useState('')
   const input = useRef<HTMLTextAreaElement>(null)
   // A touch keyboard has no Shift+Enter, so there Enter makes a new line.
@@ -22,7 +24,7 @@ export function Composer({ placeholder, busy, onSend, onStop }: Props) {
   }, [text])
 
   const submit = () => {
-    if (busy || !text.trim()) return
+    if (busy || disabled || !text.trim()) return
     onSend(text.trim())
     setText('')
   }
@@ -63,7 +65,7 @@ export function Composer({ placeholder, busy, onSend, onStop }: Props) {
         ) : (
           <button
             aria-label="Send"
-            disabled={!text.trim()}
+            disabled={disabled || !text.trim()}
             className="tap grid place-items-center rounded-full bg-accent text-accent-fg disabled:opacity-40"
           >
             <SendIcon />
